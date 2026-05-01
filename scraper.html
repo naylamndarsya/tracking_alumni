@@ -374,7 +374,7 @@ function loadBatch(){
   const onlyBelum=document.getElementById('cfgStatus').value==='belum';
 
   let filtered=allAlumni;
-  if(fFak) filtered=filtered.filter(a=>(a[C.fakultas]||')===fFak');
+  if(fFak) filtered=filtered.filter(a=>(a[C.fakultas]||')===fFak'));
   if(fP)   filtered=filtered.filter(a=>(a[C.prodi]||'')===fP);
   if(onlyBelum) filtered=filtered.filter(a=>(a[C.status]||'').toLowerCase()!=='terlacak');
 
