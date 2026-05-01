@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — AlumniTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dk:#0b1120;--dk2:#152040;--teal:#00d4c8;--teal2:#00b3a8;
+  --bg:#f1f5fb;--white:#fff;--cream:#f8f7f2;
+  --text:#1e293b;--muted:#64748b;--border:#e4e9f2;--sw:262px;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:var(--bg);display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+#sb{width:var(--sw);background:var(--dk);position:fixed;top:0;left:0;bottom:0;z-index:200;display:flex;flex-direction:column;transition:transform .3s;overflow-y:auto}
+.sb-logo{display:flex;align-items:center;gap:9px;padding:1.3rem 1.15rem;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.sb-logo-mark{width:33px;height:33px;border-radius:9px;background:linear-gradient(135deg,var(--teal),#0066cc);display:flex;align-items:center;justify-content:center;font-size:15px}
+.sb-logo-txt{font-size:.97rem;font-weight:800;color:#fff;letter-spacing:-.01em}
+.sb-logo-txt span{color:var(--teal)}
+.sb-user{padding:.6rem 1.15rem .75rem;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0}
+.sb-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.68rem;font-weight:700}
+.ba{background:rgba(0,212,200,.2);color:var(--teal)}
+.bu{background:rgba(255,255,255,.08);color:rgba(255,255,255,.52)}
+.sb-email{font-size:.68rem;color:rgba(255,255,255,.28);margin-top:3px;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-nav{flex:1;padding:.85rem .65rem;display:flex;flex-direction:column;gap:2px}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:9px;color:rgba(255,255,255,.55);font-size:.845rem;font-weight:500;cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .17s;font-family:inherit}
+.ni:hover,.ni.on{background:rgba(0,212,200,.12);color:var(--teal)}
+.ni .ic{font-size:.9rem;width:18px;text-align:center;flex-shrink:0}
+.admin-only{display:none}
+.sb-foot{padding:.85rem .65rem;border-top:1px solid rgba(255,255,255,.06);flex-shrink:0}
+.sb-note{font-size:.65rem;color:rgba(255,255,255,.24);margin-bottom:.65rem;padding:0 3px}
+.btn-lo{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:9px;width:100%;background:rgba(239,68,68,.1);border:none;cursor:pointer;color:#f87171;font-size:.845rem;font-weight:600;font-family:inherit;transition:background .17s}
+.btn-lo:hover{background:rgba(239,68,68,.2)}
+
+/* ── MAIN ── */
+#main{margin-left:var(--sw);flex:1;padding:1.35rem;min-width:0}
+
+/* TOPBAR */
+.topbar{background:var(--white);border-radius:14px;padding:.85rem 1.35rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.05);flex-wrap:wrap;gap:.65rem}
+.tb-title{font-size:1rem;font-weight:800;color:var(--dk);letter-spacing:-.01em}
+.tb-sub{font-size:.73rem;color:var(--muted);margin-top:1px}
+.tb-right{display:flex;gap:.65rem;align-items:center}
+.back{font-size:.75rem;color:var(--muted);text-decoration:none;transition:color .2s}.back:hover{color:var(--teal2)}
+.ham-btn{display:none;background:var(--dk);border:none;border-radius:8px;padding:7px 9px;cursor:pointer;color:#fff;font-size:.95rem}
+
+/* STAT CARDS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:.9rem;margin-bottom:1.25rem}
+.sc{background:var(--white);border-radius:13px;padding:1rem 1.25rem;display:flex;align-items:center;gap:11px;box-shadow:0 1px 3px rgba(0,0,0,.05);border-left:4px solid var(--teal)}
+.sc-icon{width:40px;height:40px;border-radius:9px;background:rgba(0,212,200,.1);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0}
+.sc-num{font-size:1.35rem;font-weight:800;color:var(--dk);line-height:1}
+.sc-lbl{font-size:.69rem;color:var(--muted);margin-top:2px}
+
+/* PANEL */
+.panel{background:var(--white);border-radius:14px;padding:1.35rem;margin-bottom:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.15rem;flex-wrap:wrap;gap:.65rem}
+.pt{font-size:.945rem;font-weight:800;color:var(--dk);display:flex;align-items:center;gap:7px;letter-spacing:-.01em}
+
+
+/* FILTER BAR */
+.fbar{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}
+.sw{position:relative;min-width:185px;flex:1}
+.sw input{width:100%;padding:8px 10px 8px 32px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:.825rem;outline:none;background:var(--cream);transition:border-color .17s}
+.sw input:focus{border-color:var(--teal);background:#fff}
+.sw::before{content:'🔍';position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:.8rem;pointer-events:none}
+.fsel{padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:.815rem;background:var(--cream);outline:none;color:var(--text);cursor:pointer;transition:border-color .17s}
+.fsel:focus{border-color:var(--teal)}
+
+/* LOADING */
+#lp{background:#e0f2fe;border:1px solid #bae6fd;border-radius:11px;padding:1rem 1.35rem;margin-bottom:1rem;display:none}
+.lrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.spn{font-size:1.2rem;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.lt{font-weight:700;color:#0369a1;font-size:.845rem}
+.ls{font-size:.69rem;color:#7dd3fc}
+.lbb{background:rgba(255,255,255,.6);border-radius:999px;height:8px;overflow:hidden;margin-bottom:7px}
+.lbf{height:100%;background:linear-gradient(90deg,#38bdf8,#0ea5e9);border-radius:999px;width:0%;transition:width .3s}
+.lct{text-align:center;font-size:.92rem;font-weight:800;color:#0369a1}
+
+/* BANNER */
+.ro{background:linear-gradient(90deg,#dbeafe,#e0f2fe);border:1px solid #93c5fd;border-radius:10px;padding:10px 15px;display:flex;align-items:center;gap:10px;margin-bottom:1rem;font-size:.825rem;color:#1e40af;font-weight:500}
+
+/* TABLE */
+.tmeta{font-size:.75rem;color:var(--muted);margin-bottom:.55rem}
+.pgn{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:.6rem}
+.pg{padding:4px 9px;border-radius:6px;border:1px solid var(--border);font-size:.74rem;font-weight:600;cursor:pointer;background:var(--white);color:var(--text);transition:all .14s;font-family:inherit}
+.pg:hover{border-color:var(--teal);color:var(--teal)}
+.pg.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.pg:disabled{opacity:.4;cursor:not-allowed}
+.tw{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{border-collapse:collapse;width:100%;min-width:2100px;font-size:.78rem}
+thead tr{background:#f8fafc;border-bottom:2px solid var(--border)}
+th{padding:9px 10px;text-align:left;color:var(--muted);font-weight:700;white-space:nowrap;font-size:.69rem;letter-spacing:.03em}
+th.cat{color:var(--teal2)}
+th:first-child{text-align:center;width:40px}
+td{padding:7px 10px;border-bottom:1px solid #f0f2f7;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfd}
+.bdg{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.66rem;font-weight:700}
+.g{background:#d1fae5;color:#065f46}.y{background:#fef3c7;color:#92400e}
+.b{background:#dbeafe;color:#1e40af}.p{background:#ede9fe;color:#5b21b6}.r{background:#fee2e2;color:#b91c1c}
+.lk a{color:var(--teal2);text-decoration:none;font-size:.73rem}
+.lk a:hover{text-decoration:underline}
+.dot-filled{display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;margin-right:3px}
+.dot-empty{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e2e8f0;margin-right:3px}
+.acts{display:flex;gap:4px;white-space:nowrap}
+.ac{padding:3px 8px;border-radius:5px;border:none;cursor:pointer;font-size:.69rem;font-weight:600;font-family:inherit}
+.ac-e{background:#fef9c3;color:#854d0e}.ac-d{background:#fee2e2;color:#b91c1c}
+.empty td{text-align:center;padding:36px;color:#bbb;font-size:.85rem}
+
+/* FORM */
+.fg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.7rem}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:.72rem;font-weight:700;color:var(--muted)}
+.fg input,.fg select{padding:8px 11px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:.82rem;color:var(--text);background:var(--cream);outline:none;transition:border-color .17s}
+.fg input:focus,.fg select:focus{border-color:var(--teal);background:#fff}
+.fa{display:flex;gap:.65rem;margin-top:.85rem;flex-wrap:wrap}
+.btn{padding:8px 18px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;font-size:.835rem;font-weight:700;transition:all .17s}
+.bt{background:var(--teal);color:var(--dk)}.bt:hover{background:var(--teal2)}
+.bn{background:var(--dk);color:#fff}.bn:hover{background:var(--dk2)}
+.bg{background:var(--border);color:var(--muted)}.bg:hover{background:#d1d5db}
+.form-sep{font-size:.7rem;font-weight:700;color:var(--teal2);letter-spacing:.09em;text-transform:uppercase;margin:1rem 0 .5rem;padding-bottom:.3rem;border-bottom:1px solid var(--border)}
+.hint{font-size:.75rem;color:var(--muted);margin-bottom:.9rem;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:.6rem .9rem}
+
+/* MODAL */
+.mov{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.48);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+.mov.open{display:flex}
+.mbox{background:#fff;border-radius:18px;width:92%;max-width:800px;max-height:90vh;overflow-y:auto;padding:1.85rem;box-shadow:0 28px 64px rgba(0,0,0,.32);animation:mi .22s ease}
+@keyframes mi{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.mt{font-size:1.05rem;font-weight:800;color:var(--dk);margin-bottom:1.15rem;letter-spacing:-.01em}
+.mfg{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.ma{display:flex;gap:.65rem;justify-content:flex-end;margin-top:1.15rem}
+
+/* TOAST */
+#toast{position:fixed;bottom:1.35rem;right:1.35rem;z-index:9999;background:var(--dk);color:#fff;padding:10px 18px;border-radius:10px;font-size:.825rem;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast.on{opacity:1}
+#bgov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:199}
+#bgov.on{display:block}
+
+@media(max-width:880px){
+  #sb{transform:translateX(-100%)}#sb.open{transform:translateX(0)}
+  #main{margin-left:0}.ham-btn{display:block}.mfg{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="bgov" onclick="cSB()"></div>
+
+<!-- SIDEBAR -->
+<aside id="sb">
+  <div class="sb-logo">
+    <div class="sb-logo-mark">🎓</div>
+    <div class="sb-logo-txt">Alumni<span>Track</span></div>
+  </div>
+  <div class="sb-user">
+    <div id="rBadge" class="sb-badge">—</div>
+    <div id="rEmail" class="sb-email">—</div>
+  </div>
+  <nav class="sb-nav">
+    <button class="ni on" onclick="goSec('data',this)"><span class="ic">📋</span>Data Alumni</button>
+    <button class="ni admin-only" onclick="goSec('tambah',this)"><span class="ic">➕</span>Tambah Alumni</button>
+    <button class="ni admin-only" onclick="goSec('update',this)"><span class="ic">🔄</span>Update Pekerjaan</button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-note">Supabase · ppcvnanxajlueszgbdmu</div>
+    <button class="btn-lo" onclick="doLogout()"><span>🚪</span>Keluar</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="tb-title" id="pgT">📋 Data Alumni</div>
+      <div class="tb-sub" id="pgS">Memuat data…</div>
+    </div>
+    <div class="tb-right">
+      <a href="index.html" class="back">← Beranda</a>
+      <button class="ham-btn" onclick="oSB()">☰</button>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats">
+    <div class="sc"><div class="sc-icon">👥</div><div><div class="sc-num" id="sTotal">—</div><div class="sc-lbl">Total Alumni</div></div></div>
+    <div class="sc" style="border-left-color:#10b981"><div class="sc-icon" style="background:rgba(16,185,129,.1)">✅</div><div><div class="sc-num" id="sTerlacak">—</div><div class="sc-lbl">Sudah Terlacak</div></div></div>
+    <div class="sc" style="border-left-color:#f59e0b"><div class="sc-icon" style="background:rgba(245,158,11,.1)">⏳</div><div><div class="sc-num" id="sBelum">—</div><div class="sc-lbl">Belum Terlacak</div></div></div>
+    <div class="sc" style="border-left-color:#6366f1"><div class="sc-icon" style="background:rgba(99,102,241,.1)">📄</div><div><div class="sc-num" id="sDimuat">—</div><div class="sc-lbl">Data Dimuat</div></div></div>
+  </div>
+
+  <!-- ══ SEC: DATA ══ -->
+  <div id="sec-data">
+    <div class="panel">
+      <div class="ph">
+        <span class="pt">📋 Daftar Alumni</span>
+        <div class="fbar">
+          <div class="sw"><input type="text" id="q" placeholder="Cari nama / NIM / prodi…" oninput="doFilter()"></div>
+          <select class="fsel" id="fP" onchange="doFilter()"><option value="">Semua Prodi</option></select>
+          <select class="fsel" id="fF" onchange="doFilter()"><option value="">Semua Fakultas</option></select>
+          <select class="fsel" id="fT" onchange="doFilter()"><option value="">Semua Thn Masuk</option></select>
+          <select class="fsel" id="fS" onchange="doFilter()">
+            <option value="">Semua Status</option>
+            <option value="Terlacak">Terlacak</option>
+            <option value="Belum terlacak">Belum Terlacak</option>
+          </select>
+          <select class="fsel" id="fJ" onchange="doFilter()">
+            <option value="">Semua Jenis Kerja</option>
+            <option value="PNS">PNS</option>
+            <option value="Swasta">Swasta</option>
+            <option value="Wirausaha">Wirausaha</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ro" id="roBanner" style="display:none">
+        👤 Anda login sebagai <strong>&nbsp;User&nbsp;</strong> — hanya bisa melihat &amp; mencari data. Hubungi Admin untuk mengubah data.
+      </div>
+
+      <div id="lp">
+        <div class="lrow"><span class="spn">⏳</span><div><div class="lt">Memuat data alumni…</div><div class="ls">Mengambil 142.000+ data dari Supabase</div></div></div>
+        <div class="lbb"><div class="lbf" id="lbf"></div></div>
+        <div class="lct"><span id="lcn">0</span> data berhasil dimuat</div>
+      </div>
+
+      <div class="tmeta" id="tmeta"></div>
+      <div class="pgn" id="pT"></div>
+
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            <th>Nama Lulusan</th><th>NIM</th><th>Program Studi</th><th>Fakultas</th>
+            <th>Thn Masuk</th><th>Tgl Lulus</th><th>Status</th>
+            <th class="cat">① LinkedIn</th>
+            <th class="cat">① Instagram</th>
+            <th class="cat">① Facebook</th>
+            <th class="cat">① Tiktok</th>
+            <th class="cat">② Email</th>
+            <th class="cat">③ No HP</th>
+            <th class="cat">④ Tempat Bekerja</th>
+            <th class="cat">⑤ Alamat Bekerja</th>
+            <th class="cat">⑥ Posisi</th>
+            <th class="cat">⑦ Jenis Pekerjaan</th>
+            <th class="cat">⑧ Sosmed Perusahaan</th>
+            <th id="thA" style="display:none">Aksi</th>
+          </tr></thead>
+          <tbody id="tbody"><tr class="empty"><td colspan="20">Memuat data…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pgn" id="pB" style="margin-top:.6rem"></div>
+    </div>
+  </div>
+
+
+
+  <!-- ══ SEC: TAMBAH ══ -->
+  <div id="sec-tambah" style="display:none">
+    <div class="panel">
+      <div class="ph"><span class="pt">➕ Tambah Alumni Baru</span></div>
+      <div class="hint">⚠️ Field Nama Lulusan dan Program Studi wajib diisi. Kolom lain opsional.</div>
+      <div class="form-sep">Data dari Excel</div>
+      <div class="fg-grid">
+        <div class="fg"><label>Nama Lulusan *</label><input id="aNama" placeholder="Nama lengkap alumni"></div>
+        <div class="fg"><label>NIM</label><input id="aNim" placeholder="Nomor Induk Mahasiswa"></div>
+        <div class="fg"><label>Program Studi *</label><input id="aProdi" placeholder="Nama program studi"></div>
+        <div class="fg"><label>Fakultas</label><input id="aFak" placeholder="Nama fakultas"></div>
+        <div class="fg"><label>Tahun Masuk</label><input id="aTm" type="number" placeholder="2020"></div>
+        <div class="fg"><label>Tanggal Lulus</label><input id="aTl" placeholder="1 Juli 2024"></div>
+      </div>
+      <div class="fa">
+        <button class="btn bn" onclick="doTambah()">💾 Simpan Alumni</button>
+        <button class="btn bg" onclick="resetF('tambah')">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SEC: UPDATE ══ -->
+  <div id="sec-update" style="display:none">
+    <div class="panel">
+      <div class="ph"><span class="pt">🔄 Update Pekerjaan & Kontak Alumni</span></div>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:.9rem">
+        Isi nama alumni yang ingin diperbarui, lalu lengkapi data di bawah.
+      </p>
+      <div class="form-sep">Cari Alumni</div>
+      <div class="fg-grid">
+        <div class="fg"><label>Nama Lulusan *</label><input id="uNama" placeholder="Nama alumni yang akan diupdate"></div>
+      </div>
+      <div class="form-sep">① Sosial Media Pribadi</div>
+      <div class="fg-grid">
+        <div class="fg"><label>LinkedIn</label><input id="uLi" placeholder="https://linkedin.com/in/…"></div>
+        <div class="fg"><label>Instagram</label><input id="uIg" placeholder="@username atau URL"></div>
+        <div class="fg"><label>Facebook</label><input id="uFb" placeholder="URL profil Facebook"></div>
+        <div class="fg"><label>Tiktok</label><input id="uTk" placeholder="@username TikTok"></div>
+      </div>
+      <div class="form-sep">② Email &nbsp;&amp;&nbsp; ③ No HP</div>
+      <div class="fg-grid">
+        <div class="fg"><label>Email</label><input id="uEmail" type="email" placeholder="email@domain.com"></div>
+        <div class="fg"><label>No HP / WhatsApp</label><input id="uHp" placeholder="08xxxxxxxxxx"></div>
+      </div>
+      <div class="form-sep">④ ⑤ ⑥ ⑦ Data Pekerjaan</div>
+      <div class="fg-grid">
+        <div class="fg"><label>④ Tempat Bekerja</label><input id="uTempat" placeholder="Nama perusahaan / instansi"></div>
+        <div class="fg"><label>⑤ Alamat Bekerja</label><input id="uAlamat" placeholder="Kota / alamat lengkap"></div>
+        <div class="fg"><label>⑥ Posisi / Jabatan</label><input id="uPosisi" placeholder="Jabatan saat ini"></div>
+        <div class="fg"><label>⑦ Jenis Pekerjaan</label>
+          <select id="uJenis"><option value="">-- Pilih --</option><option>PNS</option><option>Swasta</option><option>Wirausaha</option><option>Belum Bekerja</option></select>
+        </div>
+      </div>
+      <div class="form-sep">⑧ Sosial Media Tempat Bekerja</div>
+      <div class="fg-grid">
+        <div class="fg"><label>Sosmed Perusahaan / Instansi</label><input id="uSosP" placeholder="URL / username akun sosmed perusahaan"></div>
+      </div>
+      <div class="fa">
+        <button class="btn bt" onclick="doUpdate()">💾 Simpan Update</button>
+        <button class="btn bg" onclick="resetF('update')">Reset Form</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL EDIT -->
+<div class="mov" id="editM">
+  <div class="mbox">
+    <div class="mt">✏️ Edit Data Alumni</div>
+    <input type="hidden" id="eId">
+    <div class="form-sep" style="margin-top:0">Data Identitas</div>
+    <div class="mfg">
+      <div class="fg"><label>Nama Lulusan</label><input id="eNama"></div>
+      <div class="fg"><label>NIM</label><input id="eNim"></div>
+      <div class="fg"><label>Program Studi</label><input id="eProdi"></div>
+      <div class="fg"><label>Fakultas</label><input id="eFak"></div>
+      <div class="fg"><label>Tahun Masuk</label><input id="eTm" type="number"></div>
+      <div class="fg"><label>Tanggal Lulus</label><input id="eTl"></div>
+      <div class="fg"><label>Status</label>
+        <select id="eSt"><option value="Belum terlacak">Belum Terlacak</option><option value="Terlacak">Terlacak</option></select>
+      </div>
+    </div>
+    <div class="form-sep">① Sosial Media Pribadi</div>
+    <div class="mfg">
+      <div class="fg"><label>LinkedIn</label><input id="eLi"></div>
+      <div class="fg"><label>Instagram</label><input id="eIg"></div>
+      <div class="fg"><label>Facebook</label><input id="eFb"></div>
+      <div class="fg"><label>Tiktok</label><input id="eTk"></div>
+    </div>
+    <div class="form-sep">② Email &amp; ③ No HP</div>
+    <div class="mfg">
+      <div class="fg"><label>Email</label><input id="eEmail" type="email"></div>
+      <div class="fg"><label>No HP</label><input id="eHp"></div>
+    </div>
+    <div class="form-sep">④ ⑤ ⑥ ⑦ Data Pekerjaan</div>
+    <div class="mfg">
+      <div class="fg"><label>④ Tempat Bekerja</label><input id="eTempat"></div>
+      <div class="fg"><label>⑤ Alamat Bekerja</label><input id="eAlamat"></div>
+      <div class="fg"><label>⑥ Posisi</label><input id="ePosisi"></div>
+      <div class="fg"><label>⑦ Jenis Pekerjaan</label>
+        <select id="eJenis"><option value="">--</option><option>PNS</option><option>Swasta</option><option>Wirausaha</option><option>Belum Bekerja</option></select>
+      </div>
+    </div>
+    <div class="form-sep">⑧ Sosmed Tempat Bekerja</div>
+    <div class="mfg">
+      <div class="fg"><label>Sosmed Perusahaan</label><input id="eSosP"></div>
+    </div>
+    <div class="ma">
+      <button class="btn bg" onclick="cModal()">Batal</button>
+      <button class="btn bn" onclick="saveEdit()">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabaseClient.js"></script>
+<script src="js/alumniService.js"></script>
+<script src="js/auth.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let all=[],fil=[],cur=1,PP=100;
+let kw='',fP='',fF='',fT='',fS='',fJ='';
+let adm=false;
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+async function init(){
+  const u=await getUser();
+  if(!u){location.href='index.html';return;}
+  adm=isAdmin(u);
+
+  const rb=document.getElementById('rBadge');
+  document.getElementById('rEmail').textContent=u.email;
+  if(adm){
+    rb.textContent='👑 Administrator';rb.className='sb-badge ba';
+    document.querySelectorAll('.admin-only').forEach(el=>el.style.display='flex');
+    document.getElementById('thA').style.display='';
+  } else {
+    rb.textContent='👤 User';rb.className='sb-badge bu';
+    document.getElementById('roBanner').style.display='flex';
+  }
+
+  const tot=await countAll();
+  document.getElementById('sTotal').textContent=tot.toLocaleString('id-ID');
+  await load();
+}
+
+// ═══════════════════════════════════════════════════
+// LOAD ALL
+// ═══════════════════════════════════════════════════
+async function load(){
+  setLoad(true,0);
+  document.getElementById('pgS').textContent='Mengambil data dari Supabase…';
+  try{ all=await fetchAll(n=>setLoad(true,n)); }
+  catch(e){ toast('❌ Gagal muat: '+e.message,1);setLoad(false,0);return; }
+  setLoad(false,all.length);
+  document.getElementById('sDimuat').textContent=all.length.toLocaleString('id-ID');
+  document.getElementById('pgS').textContent=all.length.toLocaleString('id-ID')+' data dimuat';
+  updStats(); buildDrops(); doFilter();
+}
+
+function updStats(){
+  const terlacak=all.filter(a=>(a[C.status]||'').toLowerCase()==='terlacak').length;
+  document.getElementById('sTerlacak').textContent=terlacak.toLocaleString('id-ID');
+  document.getElementById('sBelum').textContent=(all.length-terlacak).toLocaleString('id-ID');
+}
+
+function buildDrops(){
+  const uniq=key=>[...new Set(all.map(a=>a[key]).filter(Boolean))].sort();
+  const fill=(id,vals)=>{const el=document.getElementById(id);vals.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;el.appendChild(o);});};
+  fill('fP',uniq(C.prodi));
+  fill('fF',uniq(C.fakultas));
+  fill('fT',[...new Set(all.map(a=>a[C.tahunMasuk]).filter(Boolean))].sort((a,b)=>b-a));
+}
+
+// ═══════════════════════════════════════════════════
+// FILTER
+// ═══════════════════════════════════════════════════
+function doFilter(){
+  kw=document.getElementById('q').value.toLowerCase().trim();
+  fP=document.getElementById('fP').value; fF=document.getElementById('fF').value;
+  fT=document.getElementById('fT').value; fS=document.getElementById('fS').value;
+  fJ=document.getElementById('fJ').value;
+  fil=all.filter(a=>{
+    if(kw){
+      const n=(a[C.nama]||'').toLowerCase();
+      const m=(a[C.nim]||'').toLowerCase();
+      const p=(a[C.prodi]||'').toLowerCase();
+      const t=(a[C.tempat]||'').toLowerCase();
+      if(!n.includes(kw)&&!m.includes(kw)&&!p.includes(kw)&&!t.includes(kw))return false;
+    }
+    if(fP&&(a[C.prodi]||'')!==fP)return false;
+    if(fF&&(a[C.fakultas]||'')!==fF)return false;
+    if(fT&&String(a[C.tahunMasuk]||'')!==fT)return false;
+    if(fS&&(a[C.status]||'')!==fS)return false;
+    if(fJ&&(a[C.jenis]||'')!==fJ)return false;
+    return true;
+  });
+  cur=1; render();
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER TABLE
+// ═══════════════════════════════════════════════════
+function render(){
+  const tot=fil.length,pages=Math.max(1,Math.ceil(tot/PP));
+  const s=(cur-1)*PP,sl=fil.slice(s,s+PP);
+  document.getElementById('tmeta').textContent=tot===0?'Tidak ada data.':`Menampilkan ${(s+1).toLocaleString('id-ID')}–${Math.min(s+PP,tot).toLocaleString('id-ID')} dari ${tot.toLocaleString('id-ID')} data`;
+
+  const tbody=document.getElementById('tbody');
+  if(!sl.length){tbody.innerHTML='<tr class="empty"><td colspan="20">Tidak ada data yang sesuai filter.</td></tr>';renderP(0);return;}
+
+  const st=v=>{const c=(v||'').toLowerCase()==='terlacak'?'g':'y';return`<span class="bdg ${c}">${v||'Belum terlacak'}</span>`;};
+  const jn=v=>{if(!v)return'—';const m={PNS:'b',Swasta:'p',Wirausaha:'g','Belum Bekerja':'r'};return`<span class="bdg ${m[v]||'b'}">${v}</span>`;};
+  const lk=v=>{
+    if(!v||String(v).trim()===''||String(v).trim()==='-')return'<span style="color:#ddd;font-size:.72rem">—</span>';
+    const h=String(v).startsWith('http')?v:'https://'+v;
+    const l=String(v).replace(/https?:\/\/(www\.)?/,'').slice(0,20)+(String(v).length>22?'…':'');
+    return`<div class="lk"><a href="${h}" target="_blank" rel="noopener">${l}</a></div>`;
+  };
+  const tx=v=>(!v||String(v).trim()===''||String(v).trim()==='-')?'<span style="color:#ddd">—</span>':String(v);
+  const ak=id=>adm?`<td><div class="acts"><button class="ac ac-e" onclick="oEdit(${id})">Edit</button><button class="ac ac-d" onclick="doHapus(${id})">Hapus</button></div></td>`:'';
+
+  tbody.innerHTML=sl.map((a,i)=>`<tr>
+    <td style="text-align:center;color:#ccc;font-size:.73rem">${s+i+1}</td>
+    <td style="font-weight:700;white-space:nowrap;font-size:.81rem">${a[C.nama]||'—'}</td>
+    <td style="color:var(--muted);font-size:.73rem">${a[C.nim]||'—'}</td>
+    <td style="font-size:.79rem">${a[C.prodi]||'—'}</td>
+    <td style="font-size:.79rem">${a[C.fakultas]||'—'}</td>
+    <td style="text-align:center;font-size:.77rem">${a[C.tahunMasuk]||'—'}</td>
+    <td style="white-space:nowrap;font-size:.73rem">${a[C.tglLulus]||'—'}</td>
+    <td>${st(a[C.status])}</td>
+    <td>${lk(a[C.linkedin])}</td>
+    <td>${lk(a[C.instagram])}</td>
+    <td>${lk(a[C.facebook])}</td>
+    <td>${lk(a[C.tiktok])}</td>
+    <td style="font-size:.72rem">${tx(a[C.email])}</td>
+    <td style="font-size:.72rem">${tx(a[C.noHp])}</td>
+    <td style="font-size:.79rem">${tx(a[C.tempat])}</td>
+    <td style="font-size:.79rem">${tx(a[C.alamat])}</td>
+    <td style="font-size:.79rem">${tx(a[C.posisi])}</td>
+    <td>${jn(a[C.jenis])}</td>
+    <td>${lk(a[C.sosmedKerja])}</td>
+    ${ak(a.id)}
+  </tr>`).join('');
+  renderP(pages);
+}
+
+function renderP(pages){
+  ['pT','pB'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    if(pages<=1){el.innerHTML='';return;}
+    let s2=Math.max(1,cur-4),e=Math.min(pages,s2+9);s2=Math.max(1,e-9);
+    let h=`<button class="pg" onclick="gP(${cur-1})" ${cur===1?'disabled':''}>← Prev</button>`;
+    if(s2>1)h+=`<button class="pg" onclick="gP(1)">1</button><span style="padding:4px 6px;color:var(--muted)">…</span>`;
+    for(let p=s2;p<=e;p++)h+=`<button class="pg ${p===cur?'on':''}" onclick="gP(${p})">${p}</button>`;
+    if(e<pages)h+=`<span style="padding:4px 6px;color:var(--muted)">…</span><button class="pg" onclick="gP(${pages})">${pages}</button>`;
+    h+=`<button class="pg" onclick="gP(${cur+1})" ${cur===pages?'disabled':''}>Next →</button>`;
+    el.innerHTML=h;
+  });
+}
+function gP(p){const mx=Math.ceil(fil.length/PP);if(p<1||p>mx)return;cur=p;render();document.querySelector('.tw').scrollIntoView({behavior:'smooth',block:'start'});}
+
+function setLoad(on,n){
+  document.getElementById('lp').style.display=on?'block':'none';
+  if(on){document.getElementById('lbf').style.width=Math.min((n/142292)*100,99)+'%';document.getElementById('lcn').textContent=n.toLocaleString('id-ID');}
+}
+
+// ═══════════════════════════════════════════════════
+// CRUD — TAMBAH
+// ═══════════════════════════════════════════════════
+async function doTambah(){
+  if(!adm){toast('⛔ Hanya Admin.',1);return;}
+  const nama=g('aNama').trim(),prodi=g('aProdi').trim();
+  if(!nama||!prodi){toast('Nama Lulusan & Program Studi wajib diisi!',1);return;}
+  const row={};
+  row[C.nama]=nama; row[C.prodi]=prodi;
+  row[C.nim]=g('aNim')||null; row[C.fakultas]=g('aFak')||null;
+  row[C.tahunMasuk]=parseInt(g('aTm'))||null; row[C.tglLulus]=g('aTl')||null;
+  row[C.status]='Belum terlacak';
+  const {error}=await insertAlumni(row);
+  if(error){toast('❌ '+error.message,1);return;}
+  toast('✅ Alumni berhasil ditambahkan!');
+  resetF('tambah');await load();
+}
+
+// ═══════════════════════════════════════════════════
+// CRUD — UPDATE PEKERJAAN
+// ═══════════════════════════════════════════════════
+async function doUpdate(){
+  if(!adm){toast('⛔ Hanya Admin.',1);return;}
+  const nama=g('uNama').trim();
+  if(!nama){toast('Nama Lulusan wajib diisi!',1);return;}
+  const row={};
+  row[C.status]='Terlacak';
+  row[C.linkedin]=g('uLi')||null; row[C.instagram]=g('uIg')||null;
+  row[C.facebook]=g('uFb')||null; row[C.tiktok]=g('uTk')||null;
+  row[C.email]=g('uEmail')||null; row[C.noHp]=g('uHp')||null;
+  row[C.tempat]=g('uTempat')||null; row[C.alamat]=g('uAlamat')||null;
+  row[C.posisi]=g('uPosisi')||null; row[C.jenis]=g('uJenis')||null;
+  row[C.sosmedKerja]=g('uSosP')||null;
+  const {error}=await updateByNama(nama,row);
+  if(error){toast('❌ '+error.message,1);return;}
+  toast('✅ Data berhasil diupdate!');
+  resetF('update');await load();
+}
+
+// ═══════════════════════════════════════════════════
+// CRUD — HAPUS
+// ═══════════════════════════════════════════════════
+async function doHapus(id){
+  if(!adm){toast('⛔ Hanya Admin.',1);return;}
+  if(!confirm('Yakin hapus data alumni ini? Tidak bisa dibatalkan.'))return;
+  const {error}=await deleteAlumni(id);
+  if(error){toast('❌ '+error.message,1);return;}
+  toast('🗑️ Data berhasil dihapus');
+  all=all.filter(a=>a.id!==id);updStats();doFilter();
+}
+
+// ═══════════════════════════════════════════════════
+// EDIT MODAL
+// ═══════════════════════════════════════════════════
+function oEdit(id){
+  if(!adm)return;
+  const a=all.find(x=>x.id===id);if(!a)return;
+  const s=(el,v)=>{const e=document.getElementById(el);if(e)e.value=v||'';};
+  s('eId',id);
+  s('eNama',a[C.nama]); s('eNim',a[C.nim]); s('eProdi',a[C.prodi]); s('eFak',a[C.fakultas]);
+  s('eTm',a[C.tahunMasuk]); s('eTl',a[C.tglLulus]); s('eSt',a[C.status]||'Belum terlacak');
+  s('eLi',a[C.linkedin]); s('eIg',a[C.instagram]); s('eFb',a[C.facebook]); s('eTk',a[C.tiktok]);
+  s('eEmail',a[C.email]); s('eHp',a[C.noHp]);
+  s('eTempat',a[C.tempat]); s('eAlamat',a[C.alamat]);
+  s('ePosisi',a[C.posisi]); s('eJenis',a[C.jenis]); s('eSosP',a[C.sosmedKerja]);
+  document.getElementById('editM').classList.add('open');
+}
+
+async function saveEdit(){
+  if(!adm)return;
+  const id=parseInt(g('eId'));
+  const row={};
+  row[C.nama]=g('eNama'); row[C.nim]=g('eNim')||null; row[C.prodi]=g('eProdi'); row[C.fakultas]=g('eFak')||null;
+  row[C.tahunMasuk]=parseInt(g('eTm'))||null; row[C.tglLulus]=g('eTl')||null;
+  row[C.status]=g('eSt')||'Belum terlacak';
+  row[C.linkedin]=g('eLi')||null; row[C.instagram]=g('eIg')||null;
+  row[C.facebook]=g('eFb')||null; row[C.tiktok]=g('eTk')||null;
+  row[C.email]=g('eEmail')||null; row[C.noHp]=g('eHp')||null;
+  row[C.tempat]=g('eTempat')||null; row[C.alamat]=g('eAlamat')||null;
+  row[C.posisi]=g('ePosisi')||null; row[C.jenis]=g('eJenis')||null;
+  row[C.sosmedKerja]=g('eSosP')||null;
+  const {error}=await updateAlumni(id,row);
+  if(error){toast('❌ '+error.message,1);return;}
+  const idx=all.findIndex(a=>a.id===id);
+  if(idx>=0)all[idx]={...all[idx],...row};
+  toast('✅ Perubahan disimpan!');
+  cModal();updStats();doFilter();
+}
+function cModal(){document.getElementById('editM').classList.remove('open');}
+
+// ═══════════════════════════════════════════════════
+// SECTION SWITCHER
+// ═══════════════════════════════════════════════════
+const SECS={
+  data:  {id:'sec-data',  t:'📋 Data Alumni',             s:'Menampilkan seluruh data alumni'},
+  tambah:{id:'sec-tambah',t:'➕ Tambah Alumni Baru',       s:'Isi form untuk menambah alumni'},
+  update:{id:'sec-update',t:'🔄 Update Pekerjaan & Kontak',s:'Update karir, kontak, dan sosmed alumni'},
+};
+function goSec(key,btn){
+  if((key==='tambah'||key==='update')&&!adm){toast('⛔ Hanya Admin.',1);return;}
+  Object.values(SECS).forEach(s=>document.getElementById(s.id).style.display='none');
+  document.getElementById(SECS[key].id).style.display='block';
+  document.querySelectorAll('.ni').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+  document.getElementById('pgT').textContent=SECS[key].t;
+  document.getElementById('pgS').textContent=SECS[key].s;
+  cSB();
+}
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+function g(id){return document.getElementById(id)?.value||'';}
+function resetF(t){
+  const ids={tambah:['aNama','aNim','aProdi','aFak','aTm','aTl'],update:['uNama','uLi','uIg','uFb','uTk','uEmail','uHp','uTempat','uAlamat','uPosisi','uJenis','uSosP']};
+  (ids[t]||[]).forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+function oSB(){document.getElementById('sb').classList.add('open');document.getElementById('bgov').classList.add('on');}
+function cSB(){document.getElementById('sb').classList.remove('open');document.getElementById('bgov').classList.remove('on');}
+function toast(msg,err=0){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.style.background=err?'#dc2626':'var(--dk)';
+  t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cModal();});
+init();
+</script>
+</body>
+</html>

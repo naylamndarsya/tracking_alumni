@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AlumniTrack — Scraper</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dk:#0b1120;--dk2:#152040;--teal:#00d4c8;--teal2:#00b3a8;
+  --bg:#f1f5fb;--white:#fff;--text:#1e293b;--muted:#64748b;--border:#e4e9f2;
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;color:var(--text);background:var(--bg)}
+.hdr{background:var(--dk);padding:.9rem 2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.hdr-left{display:flex;align-items:center;gap:9px}
+.hdr-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--teal),#0066cc);display:flex;align-items:center;justify-content:center;font-size:15px}
+.hdr-txt{font-size:.95rem;font-weight:800;color:#fff}.hdr-txt span{color:var(--teal)}
+.hdr-right{display:flex;gap:.5rem;align-items:center}
+.hdr-badge{background:rgba(0,212,200,.15);border:1px solid rgba(0,212,200,.3);color:var(--teal);padding:3px 10px;border-radius:999px;font-size:.7rem;font-weight:700}
+.hdr-link{color:rgba(255,255,255,.55);font-size:.78rem;text-decoration:none}.hdr-link:hover{color:var(--teal)}
+.wrap{max-width:1140px;margin:0 auto;padding:1.35rem}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-bottom:1.2rem}
+.sc{background:var(--white);border-radius:12px;padding:.95rem 1.2rem;border:1px solid var(--border);border-left:4px solid var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.sc-num{font-size:1.4rem;font-weight:800;color:var(--dk)}
+.sc-lbl{font-size:.68rem;color:var(--muted);margin-top:2px}
+
+/* TABS */
+.tabs{display:flex;gap:3px;margin-bottom:1.2rem;background:#e8edf5;padding:4px;border-radius:10px;width:fit-content;flex-wrap:wrap}
+.tab{padding:7px 16px;border-radius:7px;border:none;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:600;color:var(--muted);background:transparent;transition:all .17s}
+.tab.on{background:var(--white);color:var(--dk);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+/* CARD */
+.card{background:var(--white);border-radius:14px;padding:1.3rem;margin-bottom:1.15rem;box-shadow:0 1px 3px rgba(0,0,0,.05);border:1px solid var(--border)}
+.card-title{font-size:.92rem;font-weight:800;color:var(--dk);margin-bottom:1rem;display:flex;align-items:center;gap:7px}
+
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:.71rem;font-weight:700;color:var(--muted)}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:.825rem;color:var(--text);background:#fafafa;outline:none;transition:border-color .17s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--teal);background:#fff}
+.row{display:flex;gap:.7rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.85rem}
+
+/* BUTTONS */
+.btn{padding:8px 17px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;font-size:.83rem;font-weight:700;transition:all .17s;white-space:nowrap}
+.bt{background:var(--teal);color:var(--dk)}.bt:hover{background:var(--teal2)}
+.bn{background:var(--dk);color:#fff}.bn:hover{background:var(--dk2)}
+.by{background:#fef3c7;color:#92400e}.by:hover{background:#fde68a}
+.br{background:#fee2e2;color:#b91c1c}.br:hover{background:#fecaca}
+.bg2{background:#d1fae5;color:#065f46}.bg2:hover{background:#a7f3d0}
+.bo{background:#f1f5f9;color:var(--muted);border:1px solid var(--border)}.bo:hover{border-color:var(--teal);color:var(--teal2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* PROGRESS */
+.prog-bg{background:#e8edf5;border-radius:999px;height:11px;overflow:hidden;margin:.65rem 0}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal2));border-radius:999px;width:0%;transition:width .35s}
+.prog-row{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+
+/* LOG */
+.log{background:#080e1c;border-radius:11px;padding:1rem;height:200px;overflow-y:auto;font-family:'Courier New',monospace;font-size:.76rem;line-height:1.7}
+.log p{margin:0}
+.lo{color:#34d399}.lw{color:#fbbf24}.le{color:#f87171}.li{color:#60a5fa}.ld{color:#3d5068}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{border-collapse:collapse;width:100%;font-size:.77rem;min-width:1400px}
+thead tr{background:#f8fafc;border-bottom:2px solid var(--border)}
+th{padding:8px 10px;text-align:left;color:var(--muted);font-weight:700;white-space:nowrap;font-size:.69rem}
+td{padding:7px 10px;border-bottom:1px solid #f0f2f7;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfd}
+.b{background:#dbeafe;color:#1e40af}.g{background:#d1fae5;color:#065f46}
+.y{background:#fef3c7;color:#92400e}.r{background:#fee2e2;color:#b91c1c}
+.bdg{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.67rem;font-weight:700}
+.lk a{color:var(--teal2);text-decoration:none;font-size:.72rem}.lk a:hover{text-decoration:underline}
+
+/* ALERT */
+.alert{border-radius:10px;padding:.8rem 1rem;font-size:.82rem;margin-bottom:.9rem;display:flex;gap:9px;align-items:flex-start;line-height:1.55}
+.alert-y{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.alert-b{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+.alert-g{background:#f0fdf4;border:1px solid #86efac;color:#15803d}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:.6rem}
+.step{display:flex;gap:11px;align-items:flex-start;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:.8rem .95rem}
+.sn{width:22px;height:22px;border-radius:5px;background:var(--dk);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:.69rem;font-weight:800;flex-shrink:0;margin-top:1px}
+.st{font-size:.835rem;color:var(--text);line-height:1.55}
+.st strong{color:var(--dk)}.st code{background:#e2e8f0;padding:1px 6px;border-radius:4px;font-family:monospace;font-size:.76rem}
+
+/* SEARCH PANEL */
+.search-panel{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.85rem}
+.query-card{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:.85rem;font-size:.8rem}
+.query-card h4{font-size:.75rem;font-weight:700;color:var(--dk);margin-bottom:.4rem}
+.query-card a{color:var(--teal2);text-decoration:none;display:block;margin:.2rem 0;word-break:break-all;font-size:.75rem}
+.query-card a:hover{text-decoration:underline}
+
+@media(max-width:700px){.search-panel{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-mark">🔍</div>
+    <div class="hdr-txt">Alumni<span>Track</span> <span style="font-weight:400;font-size:.85rem;color:rgba(255,255,255,.5)">— Data Scraper</span></div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-badge" id="hdrStatus">Memuat...</span>
+    <a href="dashboard.html" class="hdr-link">← Dashboard</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="sc"><div class="sc-num" id="stTotal">—</div><div class="sc-lbl">Total Alumni di DB</div></div>
+    <div class="sc" style="border-left-color:#10b981"><div class="sc-num" id="stDone">0</div><div class="sc-lbl">Diproses Sesi Ini</div></div>
+    <div class="sc" style="border-left-color:#f59e0b"><div class="sc-num" id="stFound">0</div><div class="sc-lbl">Data Ditemukan</div></div>
+    <div class="sc" style="border-left-color:#6366f1"><div class="sc-num" id="stSaved">0</div><div class="sc-lbl">Tersimpan ke DB</div></div>
+    <div class="sc" style="border-left-color:#ec4899"><div class="sc-num" id="stTerlacak">—</div><div class="sc-lbl">Total Terlacak di DB</div></div>
+    <div class="sc" style="border-left-color:#f59e0b"><div class="sc-num" id="stCovPct">—%</div><div class="sc-lbl">Coverage Saat Ini</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on" onclick="sw('semi',this)">🤖 Semi-Auto</button>
+    <button class="tab" onclick="sw('manual',this)">✏️ Manual</button>
+    <button class="tab" onclick="sw('bulk',this)">📦 Bulk Import CSV</button>
+    <button class="tab" onclick="sw('result',this)">📋 Hasil (<span id="resCountTab">0</span>)</button>
+    <button class="tab" onclick="sw('guide',this)">📖 Panduan</button>
+  </div>
+
+  <!-- ══ TAB: SEMI-AUTO ══ -->
+  <div id="tab-semi">
+    <div class="alert alert-y">
+      ⚠️ <div><strong>Penting:</strong> Tool ini membuka Google Search untuk tiap alumni secara otomatis lalu kamu verifikasi hasilnya. Karena Google memblokir scraping otomatis penuh, metode ini membuka link pencarian di tab baru agar kamu bisa copy-paste hasil yang benar. Ini cara <strong>paling efektif dan hasilnya bisa diverifikasi</strong> (meningkatkan Accuracy).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚙️ Pengaturan</div>
+      <div class="row">
+        <div class="fg"><label>Mulai dari baris ke-</label><input type="number" id="cfgFrom" value="1" min="1" style="width:100px"></div>
+        <div class="fg"><label>Sampai baris ke-</label><input type="number" id="cfgTo" value="50" min="1" style="width:100px"></div>
+        <div class="fg"><label>Filter Fakultas</label><select id="cfgFak" style="width:180px"><option value="">Semua Fakultas</option></select></div>
+        <div class="fg"><label>Filter Prodi</label><select id="cfgProdi" style="width:200px"><option value="">Semua Prodi</option></select></div>
+        <div class="fg"><label>Hanya belum terlacak</label><select id="cfgStatus" style="width:160px"><option value="belum">Ya — belum terlacak</option><option value="semua">Semua alumni</option></select></div>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <button class="btn bt" id="btnLoad" onclick="loadBatch()">📥 Muat Batch Alumni</button>
+        <button class="btn bo" onclick="openAllLinks()">🔗 Buka Semua Link Pencarian</button>
+        <button class="btn bg2" onclick="saveAllToSupa()">💾 Simpan Semua ke Supabase</button>
+        <button class="btn by" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="card" id="batchCard" style="display:none">
+      <div class="card-title">📋 Batch Saat Ini — <span id="batchInfo"></span></div>
+      <div class="prog-row"><span id="progTxt">—</span><span id="progPct">—</span></div>
+      <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+
+      <!-- Per-alumni panel -->
+      <div id="alumniPanel"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: MANUAL ══ -->
+  <div id="tab-manual" style="display:none">
+    <div class="alert alert-b">
+      💡 Cari satu alumni, buka link pencarian, lalu isi data yang kamu temukan. Cara ini menghasilkan data paling akurat.
+    </div>
+    <div class="card">
+      <div class="card-title">🔍 Cari Alumni</div>
+      <div class="row">
+        <div class="fg" style="flex:1"><label>Nama Alumni</label><input type="text" id="mq" placeholder="Ketik nama..." onkeydown="if(event.key==='Enter')mSearch()"></div>
+        <button class="btn bt" onclick="mSearch()">Cari</button>
+      </div>
+      <div id="mList"></div>
+    </div>
+
+    <div class="card" id="mFormCard" style="display:none">
+      <div class="card-title">✏️ Data: <span id="mFormNama" style="color:var(--teal2)"></span></div>
+      <input type="hidden" id="mFormId">
+
+      <!-- Link pencarian otomatis -->
+      <div class="search-panel" id="mLinks"></div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:.7rem;margin-bottom:.85rem">
+        <div class="fg"><label>① LinkedIn URL</label><input id="f_li" placeholder="https://linkedin.com/in/..."></div>
+        <div class="fg"><label>① Instagram</label><input id="f_ig" placeholder="@username atau URL"></div>
+        <div class="fg"><label>① Facebook</label><input id="f_fb" placeholder="URL profil Facebook"></div>
+        <div class="fg"><label>① TikTok</label><input id="f_tk" placeholder="@username TikTok"></div>
+        <div class="fg"><label>② Email</label><input id="f_em" type="email" placeholder="email@domain.com"></div>
+        <div class="fg"><label>③ No HP / WA</label><input id="f_hp" placeholder="08xxxxxxxxxx"></div>
+        <div class="fg"><label>④ Tempat Bekerja</label><input id="f_tp" placeholder="PT / Instansi / Perusahaan"></div>
+        <div class="fg"><label>⑤ Alamat Bekerja</label><input id="f_al" placeholder="Kota / Alamat lengkap"></div>
+        <div class="fg"><label>⑥ Posisi / Jabatan</label><input id="f_po" placeholder="Staff, Manager, dll"></div>
+        <div class="fg"><label>⑦ Jenis Pekerjaan</label>
+          <select id="f_jn"><option value="">-- Pilih --</option><option>PNS</option><option>Swasta</option><option>Wirausaha</option><option>Belum Bekerja</option></select>
+        </div>
+        <div class="fg"><label>⑧ Sosmed Perusahaan</label><input id="f_sp" placeholder="URL / username sosmed perusahaan"></div>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <button class="btn bt" onclick="mSave()">💾 Simpan ke Supabase</button>
+        <button class="btn bo" onclick="mClear()">Reset Form</button>
+      </div>
+      <div id="mSaveMsg" style="font-size:.81rem;margin-top:.65rem"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: BULK CSV ══ -->
+  <div id="tab-bulk" style="display:none">
+    <div class="alert alert-g">
+      ✅ <div>Punya data dari LinkedIn Sales Navigator, Hunter.io, atau sumber lain dalam format CSV? Import langsung di sini — sistem akan otomatis cocokkan dengan NIM atau Nama dan update ke Supabase.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">📦 Import CSV Massal</div>
+      <div class="row">
+        <div class="fg" style="flex:1">
+          <label>Upload file CSV</label>
+          <input type="file" id="csvFile" accept=".csv" onchange="previewCSV()">
+        </div>
+      </div>
+      <div class="alert alert-b" style="margin-bottom:.85rem">
+        📌 Format CSV yang didukung — kolom (boleh tidak urut, case-insensitive):<br>
+        <code style="font-family:monospace;font-size:.76rem">nama, nim, linkedin, instagram, facebook, tiktok, email, no_hp, tempat_bekerja, alamat_bekerja, posisi, jenis_pekerjaan, sosial_media_tempat_bekerja</code>
+      </div>
+      <div id="csvPreview"></div>
+      <div class="row" style="margin-top:.75rem;display:none" id="csvBtnRow">
+        <button class="btn bt" onclick="importCSV()">💾 Import ke Supabase</button>
+        <span id="csvMsg" style="font-size:.81rem;color:var(--muted)"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: RESULT ══ -->
+  <div id="tab-result" style="display:none">
+    <div class="card">
+      <div class="card-title">📋 Hasil Sesi Ini — <span id="resCount">0</span> alumni</div>
+      <div class="row" style="margin-bottom:.85rem">
+        <button class="btn bg2" onclick="saveAllToSupa()">💾 Simpan Semua ke Supabase</button>
+        <button class="btn by" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn br" onclick="clearRes()">🗑 Bersihkan</button>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Nama</th><th>NIM</th><th>Prodi</th>
+            <th>LinkedIn</th><th>Instagram</th><th>Facebook</th><th>TikTok</th>
+            <th>Email</th><th>No HP</th>
+            <th>Tempat Bekerja</th><th>Alamat</th><th>Posisi</th>
+            <th>Jenis</th><th>Sosmed Perusahaan</th><th>Status</th>
+          </tr></thead>
+          <tbody id="resTbody"><tr><td colspan="16" style="text-align:center;padding:24px;color:#bbb">Belum ada hasil</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: GUIDE ══ -->
+  <div id="tab-guide" style="display:none">
+    <div class="card">
+      <div class="card-title">📖 Panduan Lengkap Pengumpulan Data</div>
+
+      <div style="margin-bottom:1.25rem">
+        <h3 style="font-size:.875rem;font-weight:800;color:var(--dk);margin-bottom:.7rem">🎯 Strategi Terbaik untuk Coverage & Accuracy Tinggi</h3>
+        <div class="steps">
+          <div class="step"><div class="sn">1</div><div class="st"><strong>Mulai dari LinkedIn.</strong> LinkedIn adalah sumber paling kaya — berisi nama perusahaan, jabatan, kota, dan bisa diverifikasi. Cari: <code>"Nama Alumni" site:linkedin.com/in</code></div></div>
+          <div class="step"><div class="sn">2</div><div class="st"><strong>Gunakan tab Semi-Auto.</strong> Muat 50 alumni, klik "Buka Semua Link Pencarian", isi data dari hasil yang muncul, simpan. Target: 50-100 alumni per sesi.</div></div>
+          <div class="step"><div class="sn">3</div><div class="st"><strong>Filter per Prodi/Fakultas.</strong> Alumni satu prodi cenderung bekerja di bidang yang sama — lebih mudah diverifikasi dan dicari.</div></div>
+          <div class="step"><div class="sn">4</div><div class="st"><strong>Bulk Import (jika punya data CSV).</strong> Kalau kamu punya data dari sumber lain (Google Form alumni, LinkedIn export, dll) — import via tab Bulk CSV. Paling cepat untuk naikkan coverage.</div></div>
+          <div class="step"><div class="sn">5</div><div class="st"><strong>Rumus Coverage dosen:</strong> <code>(alumni terlacak ÷ 142.292) × 100</code>. Target 30.000 alumni terlacak = nilai 21. Target 60.000 = nilai 42.</div></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:1.25rem">
+        <h3 style="font-size:.875rem;font-weight:800;color:var(--dk);margin-bottom:.7rem">🔍 Query Google yang Efektif</h3>
+        <div style="background:#f8fafc;border-radius:10px;padding:1rem;font-size:.82rem;line-height:1.9;border:1px solid var(--border)">
+          <strong>LinkedIn:</strong> <code>"Nama Lengkap" site:linkedin.com/in</code><br>
+          <strong>Instagram:</strong> <code>"Nama Lengkap" site:instagram.com</code><br>
+          <strong>Facebook:</strong> <code>"Nama Lengkap" site:facebook.com</code><br>
+          <strong>Tempat Kerja:</strong> <code>"Nama Lengkap" "Program Studi" bekerja OR jabatan OR perusahaan</code><br>
+          <strong>Email:</strong> <code>"Nama Lengkap" email OR "@" universitas</code><br>
+          <strong>Semua:</strong> <code>"Nama Lengkap" linkedin OR instagram OR "tempat bekerja"</code>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="font-size:.875rem;font-weight:800;color:var(--dk);margin-bottom:.7rem">⚡ Tips Meningkatkan Accuracy (Verifikasi)</h3>
+        <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:1rem;font-size:.82rem;line-height:1.9">
+          ✅ Pastikan foto profil LinkedIn cocok dengan nama alumni<br>
+          ✅ Cek universitas di profil LinkedIn = universitas yang benar<br>
+          ✅ Data tempat bekerja dari LinkedIn = verifiable (bisa dicek dosen)<br>
+          ✅ Simpan URL lengkap (bukan hanya username) agar bisa dicek langsung<br>
+          ✅ Jika ragu, lebih baik tidak isi daripada isi data yang salah
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- wrap -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ════════════════════════════════════════════════════════
+// CONFIG — SUPABASE
+// ════════════════════════════════════════════════════════
+const SUPABASE_URL = "https://ppcvnanxajlueszgbdmu.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwY3ZuYW54YWpsdWVzemdiZG11Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzNTIyNTUsImV4cCI6MjA4ODkyODI1NX0.dMnBSHRvorviN6KwniXvx58MpcbEjyykNSNZEKev4Ns";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Nama kolom persis sesuai Supabase
+const C = {
+  id:"id", nama:"Nama Lulusan", nim:"NIM",
+  tahunMasuk:"Tahun Masuk", tglLulus:"Tanggal Lulus",
+  fakultas:"Fakultas", prodi:"Program Studi", status:"Status",
+  linkedin:"Linkedin", instagram:"Instagram", facebook:"Facebook",
+  tiktok:"Tiktok", email:"Email", noHp:"No_HP",
+  tempat:"Tempat_Bekerja", alamat:"Alamat_Bekerja", posisi:"Posisi",
+  jenis:"Jenis_Pekerjaan", sosmedKerja:"Sosial_Media_Tempat_Bekerja"
+};
+
+// ════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════
+let allAlumni = [];   // semua alumni dari DB
+let batch     = [];   // batch saat ini
+let results   = [];   // hasil sesi ini
+let csvRows   = [];   // rows dari CSV upload
+let savedCount=0, foundCount=0, doneCount=0;
+
+// ════════════════════════════════════════════════════════
+// INIT — Load alumni list
+// ════════════════════════════════════════════════════════
+async function init() {
+  document.getElementById('hdrStatus').textContent = 'Memuat...';
+  let all=[], from=0, more=true;
+  while(more){
+    const {data,error}=await sb.from("alumni")
+      .select(`id,"Nama Lulusan","NIM","Tahun Masuk","Fakultas","Program Studi","Status"`)
+      .order("id",{ascending:true}).range(from,from+999);
+    if(error){console.error(error);break;}
+    if(data?.length){all=all.concat(data);from+=1000;more=data.length===1000;}
+    else more=false;
+  }
+  allAlumni=all;
+  document.getElementById('stTotal').textContent=all.length.toLocaleString('id-ID');
+  document.getElementById('hdrStatus').textContent=all.length.toLocaleString('id-ID')+' alumni';
+
+  // Count terlacak
+  const terlacak=all.filter(a=>(a[C.status]||'').toLowerCase()==='terlacak').length;
+  document.getElementById('stTerlacak').textContent=terlacak.toLocaleString('id-ID');
+  document.getElementById('stCovPct').textContent=((terlacak/142292)*100).toFixed(1)+'%';
+
+  // Build dropdowns
+  const faks=[...new Set(all.map(a=>a[C.fakultas]).filter(Boolean))].sort();
+  const prodis=[...new Set(all.map(a=>a[C.prodi]).filter(Boolean))].sort();
+  const ff=document.getElementById('cfgFak'),fp=document.getElementById('cfgProdi');
+  faks.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;ff.appendChild(o);});
+  prodis.forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;fp.appendChild(o);});
+}
+
+// ════════════════════════════════════════════════════════
+// SEMI-AUTO — Load batch
+// ════════════════════════════════════════════════════════
+function loadBatch(){
+  const from=Math.max(0,parseInt(document.getElementById('cfgFrom').value)-1);
+  const to=parseInt(document.getElementById('cfgTo').value);
+  const fFak=document.getElementById('cfgFak').value;
+  const fP=document.getElementById('cfgProdi').value;
+  const onlyBelum=document.getElementById('cfgStatus').value==='belum';
+
+  let filtered=allAlumni;
+  if(fFak) filtered=filtered.filter(a=>(a[C.fakultas]||')===fFak');
+  if(fP)   filtered=filtered.filter(a=>(a[C.prodi]||'')===fP);
+  if(onlyBelum) filtered=filtered.filter(a=>(a[C.status]||'').toLowerCase()!=='terlacak');
+
+  batch=filtered.slice(from,from+to);
+  if(!batch.length){alert('Tidak ada alumni yang sesuai filter.');return;}
+
+  document.getElementById('batchCard').style.display='block';
+  document.getElementById('batchInfo').textContent=`${batch.length} alumni`;
+  renderBatchPanel();
+}
+
+function renderBatchPanel(){
+  const panel=document.getElementById('alumniPanel');
+  panel.innerHTML=batch.map((a,i)=>{
+    const nama=a[C.nama]||'';
+    const nim=a[C.nim]||'';
+    const prodi=a[C.prodi]||'';
+    const id=a.id;
+    const rid=`r_${id}`;
+
+    // Build Google search URLs
+    const gLi =`https://www.google.com/search?q=${encodeURIComponent('"'+nama+'" site:linkedin.com/in')}`;
+    const gIg =`https://www.google.com/search?q=${encodeURIComponent('"'+nama+'" site:instagram.com')}`;
+    const gFb =`https://www.google.com/search?q=${encodeURIComponent('"'+nama+'" site:facebook.com')}`;
+    const gTk =`https://www.google.com/search?q=${encodeURIComponent('"'+nama+'" site:tiktok.com')}`;
+    const gKj =`https://www.google.com/search?q=${encodeURIComponent('"'+nama+'" '+prodi+' bekerja jabatan perusahaan')}`;
+
+    return `
+    <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:1rem;margin-top:.75rem" id="acard_${id}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem">
+        <div>
+          <div style="font-weight:800;font-size:.88rem;color:var(--dk)">${i+1}. ${nama}</div>
+          <div style="font-size:.72rem;color:var(--muted)">${nim} · ${prodi}</div>
+        </div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+          <a href="${gLi}" target="_blank" style="padding:4px 9px;background:#0077b5;color:#fff;border-radius:6px;font-size:.72rem;font-weight:700;text-decoration:none">LinkedIn</a>
+          <a href="${gIg}" target="_blank" style="padding:4px 9px;background:#e1306c;color:#fff;border-radius:6px;font-size:.72rem;font-weight:700;text-decoration:none">Instagram</a>
+          <a href="${gFb}" target="_blank" style="padding:4px 9px;background:#1877f2;color:#fff;border-radius:6px;font-size:.72rem;font-weight:700;text-decoration:none">Facebook</a>
+          <a href="${gTk}" target="_blank" style="padding:4px 9px;background:#010101;color:#fff;border-radius:6px;font-size:.72rem;font-weight:700;text-decoration:none">TikTok</a>
+          <a href="${gKj}" target="_blank" style="padding:4px 9px;background:#6366f1;color:#fff;border-radius:6px;font-size:.72rem;font-weight:700;text-decoration:none">Kerja</a>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.5rem">
+        <div class="fg"><label>① LinkedIn URL</label><input id="${rid}_li" placeholder="https://linkedin.com/in/..." oninput="markDirty(${id})"></div>
+        <div class="fg"><label>① Instagram</label><input id="${rid}_ig" placeholder="@username" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>① Facebook</label><input id="${rid}_fb" placeholder="URL FB" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>① TikTok</label><input id="${rid}_tk" placeholder="@username" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>② Email</label><input id="${rid}_em" type="email" placeholder="email@..." oninput="markDirty(${id})"></div>
+        <div class="fg"><label>③ No HP</label><input id="${rid}_hp" placeholder="08xxx" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>④ Tempat Bekerja</label><input id="${rid}_tp" placeholder="Nama perusahaan" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>⑤ Alamat Bekerja</label><input id="${rid}_al" placeholder="Kota/alamat" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>⑥ Posisi</label><input id="${rid}_po" placeholder="Jabatan" oninput="markDirty(${id})"></div>
+        <div class="fg"><label>⑦ Jenis Pekerjaan</label>
+          <select id="${rid}_jn" onchange="markDirty(${id})">
+            <option value="">--</option><option>PNS</option><option>Swasta</option><option>Wirausaha</option><option>Belum Bekerja</option>
+          </select>
+        </div>
+        <div class="fg"><label>⑧ Sosmed Perusahaan</label><input id="${rid}_sp" placeholder="URL sosmed" oninput="markDirty(${id})"></div>
+        <div class="fg" style="justify-content:flex-end">
+          <label>&nbsp;</label>
+          <button class="btn bt" onclick="saveOne(${id})" style="width:100%">💾 Simpan</button>
+          <div id="${rid}_msg" style="font-size:.72rem;margin-top:3px;min-height:16px"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateBatchProgress();
+}
+
+const dirtyIds=new Set();
+function markDirty(id){dirtyIds.add(id);}
+
+function updateBatchProgress(){
+  const saved=batch.filter(a=>results.some(r=>r.id===a.id&&r._saved)).length;
+  const pct=Math.round((saved/batch.length)*100);
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progTxt').textContent=`${saved}/${batch.length} tersimpan`;
+  document.getElementById('progPct').textContent=pct+'%';
+}
+
+async function saveOne(id){
+  const rid=`r_${id}`;
+  const g=suf=>document.getElementById(`${rid}_${suf}`)?.value?.trim()||null;
+  const row={};
+  if(g('li')) row[C.linkedin]=g('li');
+  if(g('ig')) row[C.instagram]=g('ig');
+  if(g('fb')) row[C.facebook]=g('fb');
+  if(g('tk')) row[C.tiktok]=g('tk');
+  if(g('em')) row[C.email]=g('em');
+  if(g('hp')) row[C.noHp]=g('hp');
+  if(g('tp')) row[C.tempat]=g('tp');
+  if(g('al')) row[C.alamat]=g('al');
+  if(g('po')) row[C.posisi]=g('po');
+  if(g('jn')) row[C.jenis]=g('jn');
+  if(g('sp')) row[C.sosmedKerja]=g('sp');
+  if(!Object.keys(row).length){
+    setOneMsg(rid,'Isi minimal 1 field dulu.','#f59e0b');return;
+  }
+  row[C.status]='Terlacak';
+  const {error}=await sb.from('alumni').update(row).eq('id',id);
+  if(error){setOneMsg(rid,'❌ '+error.message,'#ef4444');return;}
+
+  // Update local state
+  const alumni=allAlumni.find(a=>a.id===id);
+  if(alumni) alumni[C.status]='Terlacak';
+  const ex=results.findIndex(r=>r.id===id);
+  const resObj={id,nama:allAlumni.find(a=>a.id===id)?.[C.nama]||'',nim:allAlumni.find(a=>a.id===id)?.[C.nim]||'',prodi:allAlumni.find(a=>a.id===id)?.[C.prodi]||'',...row,_saved:true};
+  if(ex>=0) results[ex]=resObj; else results.push(resObj);
+
+  savedCount++; foundCount++;
+  setOneMsg(rid,'✅ Tersimpan!','#10b981');
+  // Grey out card
+  const card=document.getElementById(`acard_${id}`);
+  if(card) card.style.opacity='.55';
+  updStats();updateBatchProgress();renderResTable();
+}
+
+function setOneMsg(rid,msg,color){
+  const el=document.getElementById(`${rid}_msg`);
+  if(el){el.textContent=msg;el.style.color=color;}
+}
+
+async function saveAllToSupa(){
+  let ok=0;
+  for(const a of batch){
+    if(results.some(r=>r.id===a.id&&r._saved)) continue;
+    if(!dirtyIds.has(a.id)) continue;
+    await saveOne(a.id);
+    ok++;
+  }
+  if(!ok) alert('Tidak ada data baru untuk disimpan. Isi field terlebih dahulu.');
+}
+
+function openAllLinks(){
+  if(!batch.length){alert('Muat batch dulu.');return;}
+  batch.slice(0,10).forEach(a=>{
+    const nama=a[C.nama]||'';
+    const prodi=a[C.prodi]||'';
+    window.open(`https://www.google.com/search?q=${encodeURIComponent('"'+nama+'" site:linkedin.com/in '+prodi)}`,'_blank');
+  });
+  if(batch.length>10) alert(`Dibuka 10 tab pertama. Buka selebihnya manual untuk menghindari popup blocker.`);
+}
+
+// ════════════════════════════════════════════════════════
+// MANUAL SEARCH
+// ════════════════════════════════════════════════════════
+function mSearch(){
+  const q=document.getElementById('mq').value.trim().toLowerCase();
+  if(!q)return;
+  const found=allAlumni.filter(a=>(a[C.nama]||'').toLowerCase().includes(q));
+  const el=document.getElementById('mList');
+  if(!found.length){el.innerHTML='<p style="color:var(--muted);font-size:.82rem;margin-top:.5rem">Tidak ditemukan.</p>';return;}
+  el.innerHTML=found.slice(0,8).map(a=>`
+    <div onclick="mSelect(${a.id})" style="padding:.65rem 1rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-top:.4rem;font-size:.845rem;transition:all .15s"
+      onmouseover="this.style.background='#e0f2fe';this.style.borderColor='var(--teal)'"
+      onmouseout="this.style.background='#f8fafc';this.style.borderColor='var(--border)'">
+      <strong>${a[C.nama]}</strong>
+      <span style="color:var(--muted);font-size:.78rem"> · ${a[C.nim]||''} · ${a[C.prodi]||''} · <span style="color:${(a[C.status]||'').toLowerCase()==='terlacak'?'#10b981':'#f59e0b'}">${a[C.status]||'Belum terlacak'}</span></span>
+    </div>`).join('')
+  +(found.length>8?`<p style="font-size:.73rem;color:var(--muted);margin-top:.35rem">…${found.length-8} lainnya. Perjelas pencarian.</p>`:'');
+}
+
+function mSelect(id){
+  const a=allAlumni.find(x=>x.id===id);if(!a)return;
+  document.getElementById('mFormId').value=id;
+  document.getElementById('mFormNama').textContent=a[C.nama];
+  document.getElementById('mFormCard').style.display='block';
+  document.getElementById('mList').innerHTML='';
+  ['f_li','f_ig','f_fb','f_tk','f_em','f_hp','f_tp','f_al','f_po','f_jn','f_sp']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('mSaveMsg').innerHTML='';
+
+  const nama=a[C.nama]||'';
+  const prodi=a[C.prodi]||'';
+  const enc=s=>encodeURIComponent(s);
+  document.getElementById('mLinks').innerHTML=`
+    <div class="query-card">
+      <h4>🔍 Link Pencarian Cepat</h4>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" site:linkedin.com/in')}" target="_blank">🔵 LinkedIn</a>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" site:instagram.com')}" target="_blank">🟣 Instagram</a>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" site:facebook.com')}" target="_blank">🔵 Facebook</a>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" site:tiktok.com')}" target="_blank">⚫ TikTok</a>
+    </div>
+    <div class="query-card">
+      <h4>💼 Pencarian Karir</h4>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" '+prodi+' bekerja jabatan')}" target="_blank">🔍 Tempat & Posisi Kerja</a>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" email OR "@gmail" OR "@yahoo"')}" target="_blank">📧 Email</a>
+      <a href="https://www.linkedin.com/search/results/people/?keywords=${enc(nama)}" target="_blank">🔵 LinkedIn Search</a>
+      <a href="https://www.google.com/search?q=${enc('"'+nama+'" PNS OR Swasta OR wirausaha OR perusahaan')}" target="_blank">🔍 Jenis Pekerjaan</a>
+    </div>`;
+}
+
+async function mSave(){
+  const id=parseInt(document.getElementById('mFormId').value);
+  const g=elId=>document.getElementById(elId)?.value?.trim()||null;
+  const row={};
+  if(g('f_li')) row[C.linkedin]=g('f_li');
+  if(g('f_ig')) row[C.instagram]=g('f_ig');
+  if(g('f_fb')) row[C.facebook]=g('f_fb');
+  if(g('f_tk')) row[C.tiktok]=g('f_tk');
+  if(g('f_em')) row[C.email]=g('f_em');
+  if(g('f_hp')) row[C.noHp]=g('f_hp');
+  if(g('f_tp')) row[C.tempat]=g('f_tp');
+  if(g('f_al')) row[C.alamat]=g('f_al');
+  if(g('f_po')) row[C.posisi]=g('f_po');
+  if(g('f_jn')) row[C.jenis]=g('f_jn');
+  if(g('f_sp')) row[C.sosmedKerja]=g('f_sp');
+  if(!Object.keys(row).length){
+    document.getElementById('mSaveMsg').innerHTML='<span style="color:#f59e0b">Isi minimal 1 field.</span>';return;
+  }
+  row[C.status]='Terlacak';
+  const {error}=await sb.from('alumni').update(row).eq('id',id);
+  if(error){document.getElementById('mSaveMsg').innerHTML=`<span style="color:#ef4444">❌ ${error.message}</span>`;return;}
+  const a=allAlumni.find(x=>x.id===id);
+  if(a)a[C.status]='Terlacak';
+  savedCount++;foundCount++;
+  const resObj={id,nama:a?.[C.nama]||'',nim:a?.[C.nim]||'',prodi:a?.[C.prodi]||'',...row,_saved:true};
+  const ex=results.findIndex(r=>r.id===id);
+  if(ex>=0)results[ex]=resObj;else results.push(resObj);
+  updStats();renderResTable();
+  document.getElementById('mSaveMsg').innerHTML='<span style="color:#10b981">✅ Berhasil disimpan ke Supabase!</span>';
+
+  // Refresh terlacak count
+  const terlacak=allAlumni.filter(a=>(a[C.status]||'').toLowerCase()==='terlacak').length;
+  document.getElementById('stTerlacak').textContent=terlacak.toLocaleString('id-ID');
+  document.getElementById('stCovPct').textContent=((terlacak/142292)*100).toFixed(1)+'%';
+}
+
+function mClear(){
+  ['f_li','f_ig','f_fb','f_tk','f_em','f_hp','f_tp','f_al','f_po','f_jn','f_sp']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+
+// ════════════════════════════════════════════════════════
+// BULK CSV IMPORT
+// ════════════════════════════════════════════════════════
+function previewCSV(){
+  const file=document.getElementById('csvFile').files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const text=e.target.result;
+    const lines=text.split('\n').filter(l=>l.trim());
+    const headers=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/["']/g,''));
+    csvRows=lines.slice(1).map(line=>{
+      const vals=line.match(/(".*?"|[^,]+)/g)||[];
+      const obj={};
+      headers.forEach((h,i)=>{obj[h]=(vals[i]||'').replace(/^"|"$/g,'').trim();});
+      return obj;
+    }).filter(r=>r.nama||r.nim);
+
+    document.getElementById('csvPreview').innerHTML=`
+      <div class="alert alert-g">✅ Ditemukan <strong>${csvRows.length} baris</strong> data. Header: <code>${headers.join(', ')}</code></div>
+      <div class="tw" style="max-height:280px;overflow-y:auto">
+        <table>
+          <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${csvRows.slice(0,5).map(r=>`<tr>${headers.map(h=>`<td style="font-size:.76rem">${r[h]||'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>
+      ${csvRows.length>5?`<p style="font-size:.75rem;color:var(--muted);margin-top:.4rem">Menampilkan 5 dari ${csvRows.length} baris.</p>`:''}`;
+    document.getElementById('csvBtnRow').style.display='flex';
+  };
+  reader.readAsText(file);
+}
+
+async function importCSV(){
+  if(!csvRows.length){alert('Tidak ada data CSV.');return;}
+  const msgEl=document.getElementById('csvMsg');
+  msgEl.textContent='Mengimport...';
+
+  // Map CSV headers ke kolom Supabase
+  const MAP={
+    'nama':C.nama,'nim':C.nim,
+    'linkedin':C.linkedin,'instagram':C.instagram,'facebook':C.facebook,'tiktok':C.tiktok,
+    'email':C.email,'no_hp':C.noHp,'no hp':C.noHp,'nohp':C.noHp,
+    'tempat_bekerja':C.tempat,'tempat bekerja':C.tempat,
+    'alamat_bekerja':C.alamat,'alamat bekerja':C.alamat,
+    'posisi':C.posisi,'jabatan':C.posisi,
+    'jenis_pekerjaan':C.jenis,'jenis pekerjaan':C.jenis,'jenis':C.jenis,
+    'sosial_media_tempat_bekerja':C.sosmedKerja,'sosmed perusahaan':C.sosmedKerja,
+  };
+
+  let ok=0,skip=0,fail=0;
+
+  for(const csv of csvRows){
+    // Cari alumni berdasarkan NIM atau Nama
+    const nim=(csv.nim||'').trim();
+    const nama=(csv.nama||'').trim();
+    let target=null;
+    if(nim) target=allAlumni.find(a=>(a[C.nim]||'').trim()===nim);
+    if(!target&&nama) target=allAlumni.find(a=>(a[C.nama]||'').toLowerCase()===nama.toLowerCase());
+    if(!target){skip++;continue;}
+
+    const row={[C.status]:'Terlacak'};
+    Object.entries(csv).forEach(([k,v])=>{
+      const col=MAP[k.toLowerCase().trim()];
+      if(col&&v&&v.trim()&&col!==C.nama&&col!==C.nim) row[col]=v.trim();
+    });
+    if(Object.keys(row).length<=1){skip++;continue;}
+
+    const {error}=await sb.from('alumni').update(row).eq('id',target.id);
+    if(!error){ok++;savedCount++;target[C.status]='Terlacak';
+      results.push({id:target.id,nama:target[C.nama],nim:target[C.nim],prodi:target[C.prodi],...row,_saved:true});
+    } else fail++;
+
+    if(ok%10===0) msgEl.textContent=`${ok} tersimpan...`;
+    await new Promise(r=>setTimeout(r,80));
+  }
+
+  updStats();renderResTable();
+  const terlacak=allAlumni.filter(a=>(a[C.status]||'').toLowerCase()==='terlacak').length;
+  document.getElementById('stTerlacak').textContent=terlacak.toLocaleString('id-ID');
+  document.getElementById('stCovPct').textContent=((terlacak/142292)*100).toFixed(1)+'%';
+  msgEl.textContent=`✅ Selesai — ${ok} tersimpan · ${skip} tidak cocok · ${fail} error`;
+  msgEl.style.color='#10b981';
+}
+
+// ════════════════════════════════════════════════════════
+// RESULTS TABLE
+// ════════════════════════════════════════════════════════
+function renderResTable(){
+  const tbody=document.getElementById('resTbody');
+  document.getElementById('resCount').textContent=results.length;
+  document.getElementById('resCountTab').textContent=results.length;
+  if(!results.length){tbody.innerHTML='<tr><td colspan="16" style="text-align:center;padding:24px;color:#bbb">Belum ada hasil</td></tr>';return;}
+  const lk=v=>{if(!v)return'—';const h=v.startsWith('http')?v:'https://'+v;const l=v.replace(/https?:\/\/(www\.)?/,'').slice(0,20)+(v.length>22?'…':'');return`<div class="lk"><a href="${h}" target="_blank">${l}</a></div>`;};
+  tbody.innerHTML=results.slice(-300).map((r,i)=>`<tr>
+    <td style="color:#bbb;text-align:center">${i+1}</td>
+    <td style="font-weight:700;font-size:.81rem;white-space:nowrap">${r[C.nama]||r.nama||'—'}</td>
+    <td style="font-size:.72rem;color:var(--muted)">${r[C.nim]||r.nim||'—'}</td>
+    <td style="font-size:.78rem">${r[C.prodi]||r.prodi||'—'}</td>
+    <td>${lk(r[C.linkedin]||r.linkedin)}</td>
+    <td>${lk(r[C.instagram]||r.instagram)}</td>
+    <td>${lk(r[C.facebook]||r.facebook)}</td>
+    <td>${lk(r[C.tiktok]||r.tiktok)}</td>
+    <td style="font-size:.72rem">${r[C.email]||r.email||'—'}</td>
+    <td style="font-size:.72rem">${r[C.noHp]||r.noHp||'—'}</td>
+    <td style="font-size:.78rem">${r[C.tempat]||r.tempat||'—'}</td>
+    <td style="font-size:.78rem">${r[C.alamat]||r.alamat||'—'}</td>
+    <td style="font-size:.78rem">${r[C.posisi]||r.posisi||'—'}</td>
+    <td>${r[C.jenis]||r.jenis?`<span class="bdg b">${r[C.jenis]||r.jenis}</span>`:'—'}</td>
+    <td>${lk(r[C.sosmedKerja]||r.sosmedKerja)}</td>
+    <td><span class="bdg ${r._saved?'g':'y'}">${r._saved?'Tersimpan':'Perlu Simpan'}</span></td>
+  </tr>`).join('');
+}
+
+// ════════════════════════════════════════════════════════
+// EXPORT CSV
+// ════════════════════════════════════════════════════════
+function exportCSV(){
+  if(!results.length){alert('Belum ada hasil untuk diexport.');return;}
+  const H=['ID','Nama Lulusan','NIM','Program Studi','Linkedin','Instagram','Facebook','Tiktok','Email','No_HP','Tempat_Bekerja','Alamat_Bekerja','Posisi','Jenis_Pekerjaan','Sosial_Media_Tempat_Bekerja'];
+  const rows=results.map(r=>[
+    r.id||'',r[C.nama]||r.nama||'',r[C.nim]||r.nim||'',r[C.prodi]||r.prodi||'',
+    r[C.linkedin]||r.linkedin||'',r[C.instagram]||r.instagram||'',
+    r[C.facebook]||r.facebook||'',r[C.tiktok]||r.tiktok||'',
+    r[C.email]||r.email||'',r[C.noHp]||r.noHp||'',
+    r[C.tempat]||r.tempat||'',r[C.alamat]||r.alamat||'',
+    r[C.posisi]||r.posisi||'',r[C.jenis]||r.jenis||'',
+    r[C.sosmedKerja]||r.sosmedKerja||''
+  ]);
+  const csv=[H,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`alumni_data_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function clearRes(){
+  if(!confirm('Hapus semua hasil sesi ini?'))return;
+  results=[];savedCount=0;foundCount=0;
+  updStats();renderResTable();
+}
+
+// ════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════
+function updStats(){
+  document.getElementById('stDone').textContent=doneCount.toLocaleString('id-ID');
+  document.getElementById('stFound').textContent=foundCount.toLocaleString('id-ID');
+  document.getElementById('stSaved').textContent=savedCount.toLocaleString('id-ID');
+}
+
+function sw(key,btn){
+  ['semi','manual','bulk','result','guide'].forEach(k=>{
+    const el=document.getElementById('tab-'+k);
+    if(el)el.style.display=k===key?'block':'none';
+  });
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+// Fix filter bug
+document.addEventListener('DOMContentLoaded',()=>{
+  const ffak=document.getElementById('cfgFak');
+  const fprodiEl=document.getElementById('cfgProdi');
+  if(ffak){
+    const origLoad=loadBatch;
+    // patch filter
+    window.loadBatch=function(){
+      const from2=Math.max(0,parseInt(document.getElementById('cfgFrom').value)-1);
+      const to2=parseInt(document.getElementById('cfgTo').value);
+      const fFak2=document.getElementById('cfgFak').value;
+      const fP2=document.getElementById('cfgProdi').value;
+      const onlyBelum2=document.getElementById('cfgStatus').value==='belum';
+      let filtered2=[...allAlumni];
+      if(fFak2) filtered2=filtered2.filter(a=>(a[C.fakultas]||'')===fFak2);
+      if(fP2)   filtered2=filtered2.filter(a=>(a[C.prodi]||'')===fP2);
+      if(onlyBelum2) filtered2=filtered2.filter(a=>(a[C.status]||'').toLowerCase()!=='terlacak');
+      batch=filtered2.slice(from2,from2+to2);
+      if(!batch.length){alert('Tidak ada alumni yang sesuai filter.');return;}
+      document.getElementById('batchCard').style.display='block';
+      document.getElementById('batchInfo').textContent=`${batch.length} alumni`;
+      renderBatchPanel();
+    };
+  }
+});
+
+init();
+</script>
+</body>
+</html>
